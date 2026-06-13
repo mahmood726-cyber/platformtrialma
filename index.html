@@ -88,15 +88,15 @@ table tr:hover td{background:rgba(79,195,247,0.04)}
     <h2>Data Input</h2>
     <div class="input-row">
       <label>Input Mode</label>
-      <select id="input-mode">
+      <select id="input-mode" aria-label="Input mode">
         <option value="per-arm">Per-Arm Data</option>
         <option value="pre-computed">Pre-Computed</option>
       </select>
     </div>
-    <textarea id="csv-input" placeholder="Paste CSV data here..."></textarea>
+    <textarea id="csv-input" placeholder="Paste CSV data here..." aria-label="CSV data input"></textarea>
     <div class="input-row" style="margin-top:10px">
       <label>tau^2</label>
-      <select id="tau-mode">
+      <select id="tau-mode" aria-label="tau-squared estimation mode">
         <option value="auto">Auto (DL)</option>
         <option value="manual">Manual</option>
       </select>

@@ -39,9 +39,10 @@ Platform,Treatment,LogEffect,SE,ControlN,TreatmentN,SharedControlArms
 ## Testing
 
 ```bash
-cd C:\Models\PlatformTrialMA
 python -m pytest test_app.py -v
 ```
+
+Requires `selenium` and a Chrome or Edge WebDriver (the suite is browser-driven).
 
 21 tests covering covariance structure, pooling, NCA, visualization, edge cases, and export.
 
