@@ -175,6 +175,39 @@ class TestCovariance:
             assert abs(V[i][i] - expected_diag) < 1e-10, \
                 f"V[{i}][{i}] = {V[i][i]}, expected {expected_diag}"
 
+    def test_04b_shared_control_sampling_cov(self, driver):
+        """Truth-recovery fix: off-diagonal includes the shared-control SAMPLING
+        covariance v_c (= control SE^2) PLUS tau^2/2, not tau^2/2 alone.
+
+        With a control arm that has nonzero SE, the off-diagonal must be
+        v_c + tau2/2. (Previously it was tau2/2, which collapses to 0 at
+        tau2=0 and under-covers the pooled effect -> harness coverage 0.828.)
+        """
+        _load_demo_and_analyze(driver)  # ensure app is initialized
+        result = driver.execute_script("""
+            const platform = {
+              name: 'TEST',
+              control: { name: 'C', type: 'Control', se: 0.10, effect: 0, n: 400 },
+              arms: [
+                { name: 'A', type: 'Treatment', se: 0.20, effect: -0.10, n: 100 },
+                { name: 'B', type: 'Treatment', se: 0.30, effect: -0.25, n: 100 },
+              ],
+            };
+            return window._ptma.buildCovBlock(platform, 0.04);
+        """)
+        V = result["V"]
+        tau2 = 0.04
+        vc = 0.10 ** 2  # control SE^2 = 0.01
+        expected_offdiag = vc + tau2 / 2  # 0.01 + 0.02 = 0.03
+        assert abs(V[0][1] - expected_offdiag) < 1e-12, \
+            f"off-diag {V[0][1]} != v_c+tau2/2 {expected_offdiag}"
+        assert abs(V[1][0] - expected_offdiag) < 1e-12
+        # Diagonals unchanged: se^2 + tau2
+        assert abs(V[0][0] - (0.20 ** 2 + tau2)) < 1e-12
+        assert abs(V[1][1] - (0.30 ** 2 + tau2)) < 1e-12
+        # And it is strictly larger than the old (buggy) tau2/2-only value
+        assert V[0][1] > tau2 / 2 + 1e-9, "sampling cov v_c must be added"
+
     def test_06_independent_no_offdiag(self, driver):
         """Independent trials (SOLIDARITY, PANORAMIC) have no off-diagonal covariance."""
         _load_demo_and_analyze(driver)

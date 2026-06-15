@@ -5,8 +5,12 @@ trials with "shared control arm covariance handling". Pure statistical core
 extracted verbatim into truth-recovery/engine.mjs (matrix ops, DL tau^2,
 buildCovBlock, poolGLS).
 
-**Verdict: GENUINE METHODS ENGINE, but the shared-control covariance is MODELLED
-WITH THE WRONG TERM -> mis-calibrated CIs. Real, measured finding.**
+**Verdict: GENUINE METHODS ENGINE. The shared-control covariance was MODELLED
+WITH THE WRONG TERM -> mis-calibrated CIs. FIXED on branch
+`truth-recovery-fix`: the off-diagonal now adds the within-study shared-control
+SAMPLING covariance v_c (= control SE^2 / sigma^2/nC) to the tau^2/2
+heterogeneity term. Engine coverage of the true pooled effect at tau2=0 moved
+0.828 -> 0.944 (nominal 0.95), matching the oracle exactly. Real, measured fix.**
 
 ## What the engine does (and the bug)
 The engine is honest multivariate meta-analysis: it builds a block-diagonal

@@ -219,6 +219,26 @@ function computeDriftAdjustment(platform) {
 }
 
 // ===== GLS POOLING WITH SHARED CONTROL COVARIANCE =====
+// Shared-control SAMPLING covariance v_c between two treatment-vs-control
+// contrasts on the same platform: cov(d_i, d_j) = var(shared control mean).
+// Resolution order: explicit platform.vControl; else the Control arm's se^2
+// (per-arm CSV path); else recovered from controlN/treatmentN under the
+// equal-variance contrast model se^2 = sigma^2/nT + sigma^2/nC; else 0.
+function sharedControlVar(platform) {
+  if (typeof platform.vControl === 'number' && isFinite(platform.vControl)) {
+    return Math.max(0, platform.vControl);
+  }
+  if (platform.control && isFinite(platform.control.se)) {
+    return platform.control.se * platform.control.se;
+  }
+  const a = platform.arms && platform.arms[0];
+  if (a && isFinite(a.se) && a.controlN > 0 && a.treatmentN > 0) {
+    // se^2 = sigma^2/nT + sigma^2/nC  =>  v_c = sigma^2/nC = se^2 * nT/(nT+nC)
+    return (a.se * a.se) * a.treatmentN / (a.treatmentN + a.controlN);
+  }
+  return 0;
+}
+
 function buildCovBlock(platform, tau2) {
   const K = platform.arms.length;
   if (K === 0) return { V: [], effects: [], arms: [] };
@@ -231,14 +251,18 @@ function buildCovBlock(platform, tau2) {
     };
   }
 
-  // Multi-arm platform: shared control covariance = tau^2 / 2
+  // Multi-arm platform sharing a common control. Off-diagonal =
+  //   v_c (within-study shared-control SAMPLING covariance) + tau^2/2
+  //   (multi-arm random-effects shared-control heterogeneity term).
+  // The sampling term v_c was previously omitted, mis-calibrating the CIs.
+  const vC = sharedControlVar(platform);
   const V = matCreate(K, K);
   for (let i = 0; i < K; i++) {
     for (let j = 0; j < K; j++) {
       if (i === j) {
         V[i][j] = platform.arms[i].se * platform.arms[i].se + tau2;
       } else {
-        V[i][j] = tau2 / 2; // Shared control arm
+        V[i][j] = vC + tau2 / 2; // Shared control: sampling cov + heterogeneity
       }
     }
   }
@@ -398,4 +422,4 @@ function poolGLS(platforms, tau2, useNCA) {
 }
 
 export { matCreate, matCopy, invertMatrix, matMul, matT, ensurePD, choleskyCheck,
-         estimateTauDL, computeDriftAdjustment, buildCovBlock, poolGLS };
+         estimateTauDL, computeDriftAdjustment, sharedControlVar, buildCovBlock, poolGLS };

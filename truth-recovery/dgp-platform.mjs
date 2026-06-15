@@ -60,5 +60,8 @@ export function generatePlatform(name, thetaC, thetaT, nC, nT, sigma, rng) {
     muTrue.push(thetaT[k] - thetaC);
   }
   const sharedControlCov = (sigma * sigma) / nC; // true off-diagonal
-  return { platform: { name, arms, control: null }, muTrue, sharedControlCov };
+  // Carry the shared-control sampling variance so the engine's buildCovBlock
+  // can place it on the off-diagonal (v_c), as it would from a real control arm.
+  return { platform: { name, arms, control: null, vControl: sharedControlCov },
+           muTrue, sharedControlCov };
 }
